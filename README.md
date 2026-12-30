@@ -2,6 +2,8 @@
 
 Claim under test: fewer output tokens means faster pages and lower cost. The same model gets the same review-page request twice, once with austere-axi's guidance (write an OpenUI Lang program) and once with lavish-axi's (write the HTML), then one reviewer note to answer. Measured: output tokens, time, cost, first-try validity under the tool's own check, and the cost of the revision.
 
+This benchmark comes from [austere-axi](https://github.com/MandalorianBatman/austere-axi), where it lived in `bench/` up to version 0.47.0. It last measured **austere-axi 0.4.1**, and that is the version `npm ci` installs here. Commit messages from before the move are unchanged: a number such as `#10` in them is an austere-axi pull request.
+
 <!-- results:start -->
 Across 36 paired runs (6 review pages, 2 models), lavish-axi spent a median **3.2×** the output tokens of austere-axi to produce the same page, took **2.4×** as long and cost **2.5×** as much. Answering one reviewer note took **2.7×** the output tokens.
 
@@ -62,13 +64,14 @@ Each pair is the same model, task and repetition. Above 1× means lavish-axi use
 ## Reproduce
 
 ```sh
-npm install
-MINIMAX_API_KEY=… npm run bench      # builds, installs lavish-axi into bench/, runs, writes the report
+npm ci
+npm test                             # checks the recorded results; calls no model
+MINIMAX_API_KEY=… npm run bench      # runs what is missing, writes the report
 ```
 
 Requires Node 22.18+, Chrome (or `CHROME_PATH`), network access (pages load CSS and scripts from CDNs), and:
 
-| Model id (`bench/models.json`) | Backend | Credentials |
+| Model id (`models.json`) | Backend | Credentials |
 |---|---|---|
 | `minimax-m3` (default) | MiniMax-M3 over its Anthropic-compatible API | `MINIMAX_API_KEY` |
 | `claude-sonnet` (default) | Claude Sonnet through the `claude` CLI in print mode, no tools | a Claude Code login, or `ANTHROPIC_API_KEY` |
@@ -76,15 +79,15 @@ Requires Node 22.18+, Chrome (or `CHROME_PATH`), network access (pages load CSS 
 | `claude-haiku` | Claude Haiku through the `claude` CLI in print mode, no tools | a Claude Code login, or `ANTHROPIC_API_KEY` |
 
 - Options: `npm run bench -- --models claude-sonnet-api --tasks code-review,dashboard --tools austere,lavish --reps 3 --concurrency 3`.
-- Runs resume: trials already in `bench/results/results.json` are skipped, so an interrupted run or an added model runs only what is missing. `--fresh` starts over.
-- `npm run bench:report` rebuilds the tables, the chart and the headline in [How it works](how-it-works.md) from `results.json` without calling a model.
-- Every model output is committed under `bench/results/pages/<model>/<task>/`: first page (`austere-1.html`, `lavish-1.html`), fix reply if any, revision reply and revised page. Open any in a browser.
+- Runs resume: trials already in `results/results.json` are skipped, so an interrupted run or an added model runs only what is missing. `--fresh` starts over.
+- `npm run bench:report` rebuilds the tables and the chart from `results.json` without calling a model.
+- Every model output is committed under `results/pages/<model>/<task>/`: first page (`austere-1.html`, `lavish-1.html`), fix reply if any, revision reply and revised page. Open any in a browser.
 
 ## Method
 
 ### Tasks
 
-Six review pages, each with a fixed prompt holding every fact the page needs (`bench/tasks.ts`):
+Six review pages, each with a fixed prompt holding every fact the page needs (`tasks.ts`):
 
 | Task | What the page has to show |
 |---|---|
@@ -100,7 +103,7 @@ Six review pages, each with a fixed prompt holding every fact the page needs (`b
 System prompt: the tool's own guidance, captured from its CLI at the start of the run:
 
 - **austere-axi:** `austere-axi --help` and `austere-axi spec`.
-- **lavish-axi:** `lavish-axi --help`, `lavish-axi design`, and `lavish-axi playbook <id>` for each playbook matching the task (its help says to open every matching playbook before writing HTML). Playbooks per task: `bench/tasks.ts`.
+- **lavish-axi:** `lavish-axi --help`, `lavish-axi design`, and `lavish-axi playbook <id>` for each playbook matching the task (its help says to open every matching playbook before writing HTML). Playbooks per task: `tasks.ts`.
 
 User prompt, same for both: the task, then "write the page to this file; reply with the complete file in one code block". No tools; each turn is one model call.
 
@@ -119,7 +122,7 @@ User prompt, same for both: the task, then "write the page to this file; reply w
 
 - **Output tokens:** as the provider bills them, thinking included.
 - **Time:** wall-clock time of the model call, measured by the harness. With the `claude` CLI it includes starting the CLI.
-- **Cost:** for API models, tokens × the published price in `bench/models.json` (input, output, cache reads and writes). For the `claude` CLI models (`claude-sonnet`, `claude-haiku`), the `total_cost_usd` the CLI reports.
+- **Cost:** for API models, tokens × the published price in `models.json` (input, output, cache reads and writes). For the `claude` CLI models (`claude-sonnet`, `claude-haiku`), the `total_cost_usd` the CLI reports.
 - **Valid first try:** the tool's own validator passed on the model's first answer. austere-axi: `austere-axi check` (syntax, component names, prop types, references). lavish-axi: no open-time warning, and no error from lavish-axi's own layout audit, read from the real review page in headless Chrome at 1440 × 900 and 390 × 844.
 - **Clean render (both tools):** no page error and no sideways scrolling at 1440 and 390 px wide, in headless Chrome.
 - **Facts kept:** how many of the task's key facts (numbers, names, IDs) appear on the page. A cheap guard against a short page that is short because it left things out.
@@ -128,7 +131,7 @@ User prompt, same for both: the task, then "write the page to this file; reply w
 
 ## What the numbers say
 
-Notes on the committed run in `bench/results/` (austere-axi 0.4.1, lavish-axi 0.1.96, 2026-11-06). A rerun updates the tables above, not these notes.
+Notes on the committed run in `results/` (austere-axi 0.4.1, lavish-axi 0.1.96, 2026-11-06). A rerun updates the tables above, not these notes.
 
 - **The claim holds, by less than "a few hundred tokens instead of a whole page" suggests.**
   - Per page, lavish-axi used a median 3.2× the output tokens, 2.4× the time, 2.5× the cost.
@@ -163,5 +166,5 @@ Notes on the committed run in `bench/results/` (austere-axi 0.4.1, lavish-axi 0.
 - **Small sample.** Six tasks, two models, three repetitions. Medians resist outliers, but sampling still moves numbers; rerun with `--reps 5` for tighter results.
 - **Time depends on the provider.** Calls ran four at a time against shared endpoints; queueing and load affect wall time more than token counts.
 - **The `claude` CLI adds overhead.** ~12k input tokens of its own system context per call (cached after the first) and process start-up in every time. Both tools pay it; it pulls Claude's cost and time ratios toward 1× compared with an API call.
-- **Versions move.** Guidance is captured live, so a new release of either tool changes the prompt; rerun to compare.
+- **Versions move.** Guidance is captured live, so a new release of either tool changes the prompt; install a newer one, then rerun with `--fresh` to compare.
 - **Who wrote it.** austere-axi's maintainers wrote the benchmark and picked the tasks. Every prompt, raw result and page is in this repository to check or rerun.

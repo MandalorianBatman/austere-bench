@@ -12,12 +12,11 @@ import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { chromium } from "playwright-core";
 import type { Browser } from "playwright-core";
-import { launchBrowser } from "../../scripts/lib/browser.ts";
-import { statementLines } from "../../src/cli/check.ts";
-import { LAVISH_CLI, ROOT, STATE, lavishEnv, setLavishPort } from "./paths.ts";
+import { statementLines } from "./statements.ts";
+import { AUSTERE_CLI, AUSTERE_DIST, LAVISH_CLI, STATE, lavishEnv, setLavishPort } from "./paths.ts";
 
-const AUSTERE_CLI = path.join(ROOT, "dist", "cli.mjs");
 const VIEWPORTS = { desktop: { width: 1440, height: 900 }, mobile: { width: 390, height: 844 } };
 type ViewportName = keyof typeof VIEWPORTS;
 type ViewportSize = { width: number; height: number };
@@ -182,9 +181,17 @@ export class Checker {
   lavishPort!: number;
 
   async start(): Promise<void> {
-    const { browser, reason } = await launchBrowser();
-    if (!browser) throw new Error(`Chrome is needed for the render and lavish checks: ${reason}`);
-    this.browser = browser;
+    this.browser = await chromium
+      .launch(
+        process.env.CHROME_PATH
+          ? { executablePath: process.env.CHROME_PATH, args: ["--no-sandbox"] }
+          : { channel: "chrome" },
+      )
+      .catch((err: Error) => {
+        throw new Error(
+          `The render and lavish checks need Chrome; install it or set CHROME_PATH (${err.message.split("\n")[0]})`,
+        );
+      });
     this.lavishPort = await freePort();
     setLavishPort(this.lavishPort);
   }
@@ -207,13 +214,16 @@ export class Checker {
       const consoleErrors: string[] = [];
       page.on("pageerror", (e) => pageErrors.push(String(e.message).slice(0, 300)));
       page.on("console", (m) => m.type() === "error" && consoleErrors.push(m.text().slice(0, 300)));
-      // A page under review gets the runtime from the review server; here it comes from dist/.
-      await page.route(/\/(austere\.js|packs\/[\w-]+\/pack\.js)(\?.*)?$/, (route) => {
-        const name = /\/(austere\.js|packs\/[\w-]+\/pack\.js)(\?.*)?$/.exec(
-          route.request().url(),
-        )![1];
-        route.fulfill({ path: path.join(ROOT, "dist", name), contentType: "text/javascript" });
-      });
+      // A page under review gets the runtime from the review server; here it comes from the installed package.
+      await page.route(
+        /\/(austere\.js|mermaid\.min\.js|packs\/[\w-]+\/pack\.js)(\?.*)?$/,
+        (route) => {
+          const name = /\/(austere\.js|mermaid\.min\.js|packs\/[\w-]+\/pack\.js)(\?.*)?$/.exec(
+            route.request().url(),
+          )![1];
+          route.fulfill({ path: path.join(AUSTERE_DIST, name), contentType: "text/javascript" });
+        },
+      );
       try {
         await page.goto(pathToFileURL(file).href, { waitUntil: "load", timeout: 60000 });
       } catch (err) {

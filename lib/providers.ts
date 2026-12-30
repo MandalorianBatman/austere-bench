@@ -76,7 +76,7 @@ export interface ClaudeCliModelConfig extends ModelBase {
   command?: string;
 }
 
-/** An entry of bench/models.json. */
+/** An entry of models.json. */
 export type ModelConfig = AnthropicModelConfig | ClaudeCliModelConfig;
 /** A models.json entry with its id. */
 export type Model = ModelConfig & { id: string };

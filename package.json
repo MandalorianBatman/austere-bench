@@ -1,9 +1,32 @@
 {
-  "name": "austere-axi-bench",
+  "name": "austere-bench",
   "private": true,
-  "description": "Maintainer-only benchmark: austere-axi vs lavish-axi. Not published.",
+  "description": "Benchmark: austere-axi vs lavish-axi. Output tokens, time, cost and first-try validity for the same review pages.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MandalorianBatman/austere-bench.git"
+  },
   "type": "module",
+  "scripts": {
+    "bench": "node run.ts",
+    "bench:report": "node report.ts",
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc"
+  },
   "dependencies": {
-    "lavish-axi": "0.1.96"
+    "austere-axi": "0.4.1",
+    "lavish-axi": "0.1.96",
+    "playwright-core": "^1.64.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.2"
+  },
+  "engines": {
+    "node": ">=22.18"
   }
 }

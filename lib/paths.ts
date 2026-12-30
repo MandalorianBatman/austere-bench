@@ -4,7 +4,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const BENCH = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-export const ROOT = path.dirname(BENCH);
+export const AUSTERE_DIST = path.join(BENCH, "node_modules", "austere-axi", "dist");
+export const AUSTERE_CLI = path.join(AUSTERE_DIST, "cli.mjs");
 export const LAVISH_CLI = path.join(BENCH, "node_modules", "lavish-axi", "dist", "cli.mjs");
 
 // lavish-axi, austere-axi and the claude CLI keep their state here for the run,

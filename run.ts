@@ -4,8 +4,8 @@
 //   npm run bench -- [--models minimax-m3,claude-sonnet] [--tasks id,...] [--tools austere,lavish]
 //                    [--reps 3] [--concurrency 3] [--fresh]
 //
-// Results go to bench/results/: results.json (every trial, raw), pages/ (what each
-// model wrote), summary.md, and docs/benchmark.svg. A run resumes: trials already in
+// Results go to results/: results.json (every trial, raw), pages/ (what each
+// model wrote), summary.md, and to README.md and benchmark.svg. A run resumes: trials already in
 // results.json are skipped, so an interrupted run or an added model only runs what
 // is missing. --fresh starts over. Keys come from the environment (see models.json).
 import fs from "node:fs";
@@ -13,7 +13,7 @@ import os from "node:os";
 import path from "node:path";
 import { TASKS } from "./tasks.ts";
 import type { Task } from "./tasks.ts";
-import { BENCH, LAVISH_CLI, STATE } from "./lib/paths.ts";
+import { AUSTERE_CLI, BENCH, LAVISH_CLI, STATE } from "./lib/paths.ts";
 import { complete, missingCredentials } from "./lib/providers.ts";
 import type { Convo, ModelConfig, Model, Turn, Usage } from "./lib/providers.ts";
 import {
@@ -77,10 +77,8 @@ for (const id of modelIds) {
     process.exit(2);
   }
 }
-if (!fs.existsSync(LAVISH_CLI)) {
-  console.error(
-    "lavish-axi is not installed: run `npm --prefix bench ci` (npm run bench does this).",
-  );
+if (!fs.existsSync(AUSTERE_CLI) || !fs.existsSync(LAVISH_CLI)) {
+  console.error("austere-axi or lavish-axi is not installed: run `npm ci`.");
   process.exit(2);
 }
 
